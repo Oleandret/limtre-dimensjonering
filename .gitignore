@@ -1,0 +1,24 @@
+# Avhengigheter
+node_modules/
+
+# Bygg
+dist/
+build/
+*.tsbuildinfo
+
+# Miljø og hemmeligheter
+.env
+.env.*
+!.env.example
+
+# Logger
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude lokale innstillinger
+.claude/settings.local.json
