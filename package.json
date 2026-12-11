@@ -1,0 +1,11 @@
+{
+  "name": "limtre-dimensjonering",
+  "version": "0.1.0",
+  "description": "Dimensjonering av limtre for terrasser og balkonger",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test test/"
+  }
+}
