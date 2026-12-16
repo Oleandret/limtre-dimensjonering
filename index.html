@@ -3,223 +3,374 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Limtre – terrasse og balkong</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Limtre – terrasse, balkong og terrassetak</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/figur.css">
 </head>
 <body>
+  <a class="skip" href="#resultat">Hopp til resultatet</a>
+
   <header class="topbar">
-    <div>
-      <h1>Limtre – terrasse og balkong</h1>
-      <p>Dimensjonering av drager etter Moelvens tabeller og NS-EN 1995-1-1</p>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <rect class="logo-wood" x="9" y="3" width="22" height="34" rx="3"/>
+        <path class="logo-glue" d="M9 9.8h22M9 16.6h22M9 23.4h22M9 30.2h22"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Limtre <span>– terrasse, balkong og terrassetak</span></h1>
+        <p>Dimensjonering av limtredrager: Moelvens tabell og programmets egen beregning</p>
+      </div>
     </div>
-    <span class="badge">Første utkast</span>
+    <nav class="topnav" aria-label="Snarveier">
+      <a href="#kilder">Kilder</a>
+      <a href="#ks">Kvalitetssikring</a>
+      <button type="button" class="btn-top" id="print">Skriv ut beregningsark</button>
+      <span class="ver" id="version" title="Programversjon"></span>
+    </nav>
   </header>
 
-  <div class="layout">
-    <!-- ================= INPUT ================= -->
-    <form class="panel-in" id="form" autocomplete="off" onsubmit="return false">
+  <!-- Vises bare på utskrift -->
+  <div class="print-head" id="printHead"></div>
 
-      <section class="card">
-        <h2>Konstruksjon</h2>
-        <div class="seg" role="radiogroup" aria-label="Type konstruksjon">
-          <label><input type="radio" name="mode" value="terrasse" data-key="mode"><span>Terrasse / balkong</span></label>
-          <label><input type="radio" name="mode" value="tak" data-key="mode"><span>Terrassetak</span></label>
-        </div>
-        <p class="hint" id="modeHint"></p>
+  <main>
+    <div class="layout">
+      <!-- ================= INNDATA ================= -->
+      <form class="panel-in" id="form" autocomplete="off" aria-label="Inndata">
 
-        <div class="field">
-          <label for="B">Terrassens bredde B <small>ut fra veggen</small></label>
-          <div class="slider-row">
-            <input type="range" id="B" data-key="B" min="1" max="8" step="0.1">
-            <div class="num"><input type="number" data-key="B" min="1" max="8" step="0.1" aria-label="Bredde B i meter"><span>m</span></div>
+        <section class="card" aria-labelledby="h-konstruksjon">
+          <h2 id="h-konstruksjon">Konstruksjon</h2>
+          <div class="seg" role="radiogroup" aria-label="Type konstruksjon">
+            <label><input type="radio" name="mode" value="terrasse" data-key="mode"><span>Terrasse / balkong</span></label>
+            <label><input type="radio" name="mode" value="tak" data-key="mode"><span>Terrassetak</span></label>
           </div>
-        </div>
+          <p class="hint" id="modeHint"></p>
+          <p class="felt-melding" id="modeNotice" role="status" hidden></p>
 
-        <div class="field">
-          <label for="L">Bjelkens lengde L <small>langs veggen</small></label>
-          <div class="slider-row">
-            <input type="range" id="L" data-key="L" min="2" max="10" step="0.1">
-            <div class="num"><input type="number" data-key="L" min="2" max="10" step="0.1" aria-label="Lengde L i meter"><span>m</span></div>
+          <div class="field">
+            <label for="B"><span id="BLabel">Bredde B</span> <small>fra vegg til drager</small></label>
+            <div class="slider-row">
+              <input type="range" id="B" data-key="B" min="1" max="8" step="0.1">
+              <div class="num"><input type="number" data-key="B" min="1" max="8" step="0.1" inputmode="decimal" aria-label="Bredde B i meter"><span>m</span></div>
+            </div>
           </div>
-        </div>
 
-        <div class="field">
-          <span class="label">Antall opplegg (søyler)</span>
-          <div class="seg" role="radiogroup" aria-label="Antall opplegg">
-            <label><input type="radio" name="supports" value="2" data-key="supports" data-num><span>2 opplegg</span></label>
-            <label><input type="radio" name="supports" value="3" data-key="supports" data-num><span>3 opplegg</span></label>
+          <div class="field">
+            <label for="L">Dragerens lengde L <small>langs veggen</small></label>
+            <div class="slider-row">
+              <input type="range" id="L" data-key="L" min="2" max="10" step="0.1" aria-describedby="LHelp">
+              <div class="num"><input type="number" data-key="L" min="2" max="10" step="0.1" inputmode="decimal" aria-label="Lengde L i meter" aria-describedby="LHelp"><span>m</span></div>
+            </div>
+            <p class="help" id="LHelp">L regnes som spennvidde mellom senter av de ytterste søylene. Legger du inn dragerens totale lengde, er det på sikker side.</p>
           </div>
-        </div>
-      </section>
 
-      <section class="card">
-        <h2>Laster</h2>
-        <div class="grid2">
-          <div class="field" data-mode="terrasse">
-            <label for="qk">Nyttelast</label>
-            <div class="num"><input type="number" id="qk" data-key="qk" min="0" max="10" step="0.5"><span>kN/m²</span></div>
+          <div class="field">
+            <span class="label" id="l-supports">Antall opplegg (søyler)</span>
+            <div class="seg" role="radiogroup" aria-labelledby="l-supports">
+              <label><input type="radio" name="supports" value="2" data-key="supports" data-num><span>2 opplegg</span></label>
+              <label><input type="radio" name="supports" value="3" data-key="supports" data-num><span>3 opplegg</span></label>
+            </div>
+            <p class="help" id="supportsHint"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-laster">
+          <h2 id="h-laster">Laster</h2>
+          <div class="grid2">
+            <div class="field" data-mode="terrasse">
+              <label for="qk">Nyttelast q<sub>k</sub> <span data-ref="last-qk"></span></label>
+              <div class="num"><input type="number" id="qk" data-key="qk" min="0" max="10" step="0.5" inputmode="decimal" aria-describedby="qkHelp"><span>kN/m²</span></div>
+              <p class="help" id="qkHelp">4,0 kN/m² for balkong og terrasse i bolig (kategori A). Takterrasse hører til kategori I.</p>
+            </div>
+            <div class="field">
+              <label for="gk"><span id="gkLabel">Egenlast dekke</span> g<sub>k</sub> <span id="gkRef"></span></label>
+              <div class="num"><input type="number" id="gk" data-key="gk" min="0" max="5" step="0.1" inputmode="decimal" aria-describedby="gkHelp"><span>kN/m²</span></div>
+              <p class="help" id="gkHelp"></p>
+            </div>
+            <div class="field">
+              <label for="sk">Snølast på mark s<sub>k</sub> <span data-ref="last-sk"></span></label>
+              <div class="num"><input type="number" id="sk" data-key="sk" min="0" max="12" step="0.5" inputmode="decimal" aria-describedby="skHelp"><span>kN/m²</span></div>
+              <p class="help" id="skHelp">Slås opp for kommune og høyde over havet. 3,5 er bare et eksempel.</p>
+            </div>
+            <div class="field">
+              <label for="mu">Formfaktor μ <span id="muRef"></span></label>
+              <div class="num"><input type="number" id="mu" data-key="mu" min="0" max="4" step="0.1" inputmode="decimal" aria-describedby="muHelp"><span></span></div>
+              <p class="help" id="muHelp"></p>
+            </div>
+            <div class="field" data-mode="tak">
+              <label for="overhang">Takutstikk a <small>forbi drageren</small></label>
+              <div class="num"><input type="number" id="overhang" data-key="overhang" min="0" max="1.5" step="0.1" inputmode="decimal" aria-describedby="overhangHelp"><span>m</span></div>
+              <p class="help" id="overhangHelp">Moelvens tabell forutsetter under 0,5 m.</p>
+            </div>
+          </div>
+          <label class="check" data-mode="terrasse">
+            <input type="checkbox" data-key="simultaneous" aria-describedby="samtidigHelp">
+            <span>Snø og nyttelast virker samtidig <small>kombineres med ψ<sub>0</sub> = 0,7</small> <span data-ref="komb-samtidig"></span></span>
+          </label>
+          <p class="help check-help" id="samtidigHelp" data-mode="terrasse">På: lastene kombineres med ψ<sub>0</sub> = 0,7. Det er programmets strenge tolkning. Av: lastene regnes hver for seg, slik Moelvens tabell ser ut til å være regnet. Ingen lest kilde avgjør spørsmålet for terrasse og balkong, så valget må begrunnes.</p>
+          <label class="check">
+            <input type="checkbox" data-key="lwManual">
+            <span>Egendefinert lastbredde <small id="lwAuto"></small></span>
+          </label>
+          <div class="field" id="lwField">
+            <label for="loadWidth">Lastbredde på drager</label>
+            <div class="num"><input type="number" id="loadWidth" data-key="loadWidth" min="0.2" max="10" step="0.05" inputmode="decimal" aria-describedby="lwHelp"><span>m</span></div>
+          </div>
+          <p class="help" id="lwHelp">Lastbredde: fritt opplagt bjelkelag gir B/2. Bjelkelag som går kontinuerlig over drageren gir 1,25 × bjelkelagets feltlengde (to like felt). Utkraging a forbi drageren gir (B + a)²/(2B).</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-limtre">
+          <h2 id="h-limtre">Limtre</h2>
+          <div class="seg" role="radiogroup" aria-label="Type limtre">
+            <label><input type="radio" name="product" value="impregnert" data-key="product"><span>Trykkimpregnert</span></label>
+            <label><input type="radio" name="product" value="gran" data-key="product"><span>Ubehandlet gran</span></label>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="grade">Fasthetsklasse <span id="gradeRef"></span></label>
+              <select id="grade" data-key="grade" aria-describedby="gradeNote">
+                <option>GL28c</option><option>GL30c</option><option>GL30h</option><option>GL32c</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="supportLength">Opplagerlengde <small>søylens bredde langs drageren</small></label>
+              <select id="supportLength" data-key="supportLength" data-num>
+                <option value="90">90 mm</option><option value="115">115 mm</option>
+                <option value="140">140 mm</option><option value="200">200 mm</option>
+                <option value="300">300 mm</option>
+              </select>
+            </div>
+          </div>
+          <p class="help" id="gradeNote"></p>
+        </section>
+
+        <section class="card" aria-labelledby="h-forutsetninger">
+          <h2 id="h-forutsetninger">Forutsetninger</h2>
+          <div class="field">
+            <span class="label" id="l-klima">Klimaklasse</span>
+            <div class="seg" role="radiogroup" aria-labelledby="l-klima">
+              <label><input type="radio" name="serviceClass" value="2" data-key="serviceClass" data-num><span>2 – under tak</span></label>
+              <label><input type="radio" name="serviceClass" value="3" data-key="serviceClass" data-num><span>3 – utsatt for vær</span></label>
+            </div>
+            <p class="help">Klimaklasse 2 forutsetter at drageren er beskyttet mot nedbør. Moelvens tabell bruker klimaklasse 2.</p>
           </div>
           <div class="field">
-            <label for="gk" id="gkLabel">Egenlast dekke</label>
-            <div class="num"><input type="number" id="gk" data-key="gk" min="0" max="5" step="0.1"><span>kN/m²</span></div>
+            <span class="label" id="l-rc">Pålitelighetsklasse <span data-ref="komb-rc"></span></span>
+            <div class="seg" role="radiogroup" aria-labelledby="l-rc">
+              <label><input type="radio" name="reliabilityClass" value="1" data-key="reliabilityClass" data-num><span>1 – småhus, rekkehus</span></label>
+              <label><input type="radio" name="reliabilityClass" value="2" data-key="reliabilityClass" data-num><span>2 – f.eks. boligblokk</span></label>
+            </div>
+            <p class="help">I klasse 1 ganges nyttelast og snø med K<sub>FI</sub> = 0,9. Egenlasten reduseres ikke. <span data-ref="komb-kfi-laster"></span></p>
           </div>
           <div class="field">
-            <label for="sk">Snølast på mark s<sub>k</sub></label>
-            <div class="num"><input type="number" id="sk" data-key="sk" min="0" max="12" step="0.5"><span>kN/m²</span></div>
-          </div>
-          <div class="field">
-            <label for="mu">Formfaktor μ</label>
-            <div class="num"><input type="number" id="mu" data-key="mu" min="0" max="4" step="0.1"><span></span></div>
-          </div>
-          <div class="field" data-mode="tak">
-            <label for="overhang">Takutstikk</label>
-            <div class="num"><input type="number" id="overhang" data-key="overhang" min="0" max="1.5" step="0.1"><span>m</span></div>
-          </div>
-        </div>
-        <label class="check" data-mode="terrasse">
-          <input type="checkbox" data-key="simultaneous">
-          <span>Snø og nyttelast virker samtidig <small>(kombineres med ψ₀ = 0,7)</small></span>
-        </label>
-        <label class="check">
-          <input type="checkbox" data-key="lwManual">
-          <span>Egendefinert lastbredde <small id="lwAuto"></small></span>
-        </label>
-        <div class="field" id="lwField">
-          <label for="loadWidth">Lastbredde på drager</label>
-          <div class="num"><input type="number" id="loadWidth" data-key="loadWidth" min="0.2" max="10" step="0.1"><span>m</span></div>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Limtre</h2>
-        <div class="seg" role="radiogroup" aria-label="Type limtre">
-          <label><input type="radio" name="product" value="impregnert" data-key="product"><span>Trykkimpregnert</span></label>
-          <label><input type="radio" name="product" value="gran" data-key="product"><span>Ubehandlet gran</span></label>
-        </div>
-        <div class="grid2">
-          <div class="field">
-            <label for="grade">Fasthetsklasse</label>
-            <select id="grade" data-key="grade">
-              <option>GL28c</option><option>GL30c</option><option>GL30h</option><option>GL32c</option>
+            <label for="deflLimit">Nedbøyningskrav <span data-ref="bruk-krav"></span></label>
+            <select id="deflLimit" data-key="deflLimit" data-num aria-describedby="deflHelp">
+              <option value="200">spenn/200</option><option value="250">spenn/250</option>
+              <option value="300">spenn/300</option><option value="400">spenn/400</option>
             </select>
+            <p class="help" id="deflHelp">spenn/300 mot sluttnedbøyning er programmets standardvalg. Kravet er et prosjektvalg, ikke et standardkrav.</p>
           </div>
           <div class="field">
-            <label for="supportLength">Opplagerlengde <small>søyle</small></label>
-            <select id="supportLength" data-key="supportLength" data-num>
-              <option value="90">90 mm</option><option value="115">115 mm</option>
-              <option value="140">140 mm</option><option value="200">200 mm</option>
-              <option value="300">300 mm</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>Forutsetninger</h2>
-        <div class="field">
-          <span class="label">Klimaklasse</span>
-          <div class="seg" role="radiogroup" aria-label="Klimaklasse">
-            <label><input type="radio" name="serviceClass" value="2" data-key="serviceClass" data-num><span>2 – under tak</span></label>
-            <label><input type="radio" name="serviceClass" value="3" data-key="serviceClass" data-num><span>3 – utsatt for vær</span></label>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Pålitelighetsklasse</span>
-          <div class="seg" role="radiogroup" aria-label="Pålitelighetsklasse">
-            <label><input type="radio" name="reliabilityClass" value="1" data-key="reliabilityClass" data-num><span>1 – småhus</span></label>
-            <label><input type="radio" name="reliabilityClass" value="2" data-key="reliabilityClass" data-num><span>2</span></label>
-          </div>
-        </div>
-        <div class="grid2">
-          <div class="field">
-            <label for="deflLimit">Nedbøyningskrav</label>
-            <select id="deflLimit" data-key="deflLimit" data-num>
-              <option value="200">L/200</option><option value="250">L/250</option>
-              <option value="300">L/300</option><option value="400">L/400</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="deflType">Kontrolleres mot</label>
+            <label for="deflType">Nedbøyningen kontrolleres mot</label>
             <select id="deflType" data-key="deflType">
               <option value="fin">Sluttnedbøyning (med kryp)</option>
               <option value="inst">Momentan nedbøyning</option>
             </select>
           </div>
-        </div>
-        <details class="adv">
-          <summary>Avansert</summary>
-          <label class="check">
-            <input type="checkbox" data-key="braced">
-            <span>Drager er sideveis avstivet av bjelkelaget <small>(ingen vipping)</small></span>
-          </label>
-          <div class="field">
-            <label for="kcr">Sprekkfaktor k<sub>cr</sub> for skjær</label>
-            <select id="kcr" data-key="kcr">
-              <option value="auto">Automatisk (0,8 i klimaklasse 2, 0,67 i klimaklasse 3)</option>
-              <option value="0.67">0,67</option><option value="0.8">0,8</option><option value="1">1,0</option>
-            </select>
+          <details class="adv">
+            <summary>Avansert</summary>
+            <label class="check">
+              <input type="checkbox" data-key="braced">
+              <span>Drageren er sideveis avstivet av bjelkelaget <small>ingen vipping</small> <span data-ref="kap-avstivet"></span></span>
+            </label>
+            <label class="check">
+              <input type="checkbox" data-key="shearReduction">
+              <span>Reduser skjærkraft ved opplegg <small>forutsetter last på overkant av drageren. Slå av når bjelkelaget henger i bjelkesko på siden.</small> <span data-ref="kap-skjaerred"></span></span>
+            </label>
+            <div class="field">
+              <label for="kcr">Sprekkfaktor k<sub>cr</sub> for skjær <span data-ref="kap-kcr-na"></span></label>
+              <select id="kcr" data-key="kcr" aria-describedby="kcrHelp">
+                <option value="auto">Automatisk</option>
+                <option value="0.67">0,67</option><option value="0.8">0,80</option><option value="1">1,00</option>
+              </select>
+              <p class="help print-keep" id="kcrHelp">Automatisk gir 0,80, og 0,67 i klimaklasse 3. 0,80 er NA-verdien for limtre ifølge sekundærkilder (NA er ikke lest). 0,67 i klimaklasse 3 er programmets eget konservative valg.</p>
+            </div>
+          </details>
+          <div class="reset-row">
+            <button type="button" class="link" id="reset">Tilbakestill til standardverdier</button>
+            <button type="button" class="link" id="undoReset" hidden>Angre tilbakestillingen</button>
           </div>
-        </details>
-        <button type="button" class="link" id="reset">Tilbakestill til standardverdier</button>
-      </section>
-    </form>
+        </section>
+      </form>
 
-    <!-- ================= RESULTAT ================= -->
-    <main class="panel-out">
-      <section class="card hero" id="hero" aria-live="polite"></section>
+      <!-- ================= RESULTAT ================= -->
+      <div class="panel-out" id="resultat">
+        <section class="card hero" id="hero" aria-labelledby="h-resultat">
+          <h2 class="sr" id="h-resultat">Resultat</h2>
+          <div id="heroBody"></div>
+          <p class="sr" id="heroLive" aria-live="polite"></p>
+        </section>
 
-      <section class="card">
-        <h2>Velg tverrsnitt</h2>
-        <div class="sources" id="sources"></div>
-        <div class="manual" id="manual">
-          <div class="field">
-            <label for="mb">Bredde b</label>
-            <select id="mb" data-key="mb" data-num></select>
+        <section class="card" id="srcCard" aria-labelledby="h-velg">
+          <h2 id="h-velg">Velg tverrsnitt</h2>
+          <div id="srcNotice"></div>
+          <div class="sources" id="sources"></div>
+          <div class="manual" id="manual">
+            <div class="field">
+              <label for="mb">Bredde b</label>
+              <select id="mb" data-key="mb" data-num></select>
+            </div>
+            <div class="field">
+              <label for="mh">Høyde h</label>
+              <select id="mh" data-key="mh" data-num></select>
+            </div>
           </div>
-          <div class="field">
-            <label for="mh">Høyde h</label>
-            <select id="mh" data-key="mh" data-num></select>
-          </div>
-        </div>
-        <div id="tableNotes"></div>
-      </section>
+          <div id="perWidth"></div>
+          <div id="tableNotes"></div>
+        </section>
 
-      <section class="card">
-        <h2>Konstruksjonen</h2>
-        <div id="sketch" class="fig"></div>
-      </section>
-
-      <section class="card two">
-        <div>
-          <h2>Kontroller</h2>
+        <section class="card" aria-labelledby="h-kontroller">
+          <h2 id="h-kontroller">Kontroller</h2>
           <div id="checks"></div>
-        </div>
-        <div>
-          <h2>Tverrsnitt</h2>
-          <div id="section" class="fig"></div>
-        </div>
-      </section>
+        </section>
 
-      <section class="card">
-        <h2>Statisk system og snittkrefter</h2>
-        <p class="hint" id="diagHint"></p>
-        <div id="diagram" class="fig diagram"></div>
-        <div id="tip" class="tip" hidden></div>
-      </section>
+        <section class="card" aria-labelledby="h-konstr">
+          <h2 id="h-konstr">Konstruksjonen og tverrsnittet</h2>
+          <div class="pair">
+            <figure class="figure">
+              <div id="sketch" class="fig"></div>
+              <figcaption id="sketchCaption"></figcaption>
+            </figure>
+            <figure class="figure">
+              <div id="section" class="fig"></div>
+              <figcaption id="sectionCaption"></figcaption>
+            </figure>
+          </div>
+        </section>
 
-      <section class="card">
-        <details id="details">
-          <summary><h2>Beregningsgrunnlag og mellomregning</h2></summary>
-          <div id="basis"></div>
+        <section class="card" aria-labelledby="h-system">
+          <h2 id="h-system">Statisk system og snittkrefter</h2>
+          <figure class="figure">
+            <div id="diagram" class="fig" tabindex="0"></div>
+            <div id="tip" class="tip" role="status" hidden></div>
+            <figcaption id="diagramCaption"></figcaption>
+          </figure>
+        </section>
+
+        <section class="card" aria-labelledby="h-grunnlag">
+          <details id="details" class="fold">
+            <summary><h2 id="h-grunnlag">Beregningsgrunnlag og mellomregning</h2></summary>
+            <div id="basis"></div>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= KILDER OG KVALITETSSIKRING ================= -->
+    <div class="wide">
+      <section class="card" id="kilder" aria-labelledby="h-kilder">
+        <h2 id="h-kilder">Kilder</h2>
+        <div class="ingress">
+          <p><strong>Standardene er ikke lest:</strong> NS-EN 1990, NS-EN 1991-1-1, NS-EN 1991-1-3, NS-EN 1995-1-1 og NS-EN 14080 med nasjonale tillegg. Standardverdiene i programmet er kontrollert mot sekundærkilder som gjengir standardene, først og fremst «Limtreboka – Beregningseksempler» (2018) og Byggforskserien. Moelvens brosjyre er lest i sin helhet.</p>
+          <p>Det som er programmets egne valg og forenklinger, står som «Programmets antakelse». Små merker som <span class="ref-demo">K1</span> ellers på siden viser til kilderegisteret under. Merket <span class="ref-demo ant">egen</span> viser til en antakelse i oversikten over verdier. Merket <span class="ref-demo bruker">brukervalgt</span> i mellomregningen betyr at du har endret en standardverdi; verdien har da ingen kilde i programmet.</p>
+          <div class="status-sum" id="kildeTelling"></div>
+          <p class="jump">Gå til: <a href="#kildeFold">Kilderegister</a> · <a href="#parFold">Verdier og hvor de kommer fra</a> · <a href="#ks">Kvalitetssikring</a></p>
+        </div>
+
+        <details class="fold" id="kildeFold" open>
+          <summary><h3>Kilderegister <span class="count" id="kildeAntall"></span></h3></summary>
+          <p class="hint skjerm">Én linje per kilde. Trykk på en kilde for å se hva den brukes til, merknad og lenke. «Lest helt eller delvis» betyr at kilden er lest i sin helhet eller som utdrag; merknaden sier hvilket.</p>
+          <ol class="kilder" id="kildeListe"></ol>
+        </details>
+
+        <details class="fold" id="parFold" open>
+          <summary><h3>Verdier og hvor de kommer fra <span class="count" id="parAntall"></span></h3></summary>
+          <p class="hint skjerm">Verdiene er delt i grupper. Åpne en gruppe for å se kilde, punkt, status og merknad for hver verdi.</p>
+          <div class="filter" id="parFilter" role="group" aria-label="Vis verdier etter status"></div>
+          <div id="parGrupper"></div>
         </details>
       </section>
 
-      <footer class="foot">
-        <p><strong>Hjelpemiddel, ikke ferdig prosjektering.</strong> Søyler, fundamenter, innfesting mot vegg, forbindelser og bjelkelaget er ikke kontrollert. Resultatene skal kontrolleres av ansvarlig prosjekterende.</p>
-        <p>Tabellgrunnlag: Moelven Limtre AS, «Dimensjoneringstabeller – Limtre til terrasser», november 2021.</p>
-      </footer>
-    </main>
-  </div>
+      <section class="card" id="ks" aria-labelledby="h-ks">
+        <h2 id="h-ks">Kvalitetssikring</h2>
+        <p class="lede" id="ksGrunnlag"></p>
+        <div id="ksSum"></div>
+
+        <h3><span class="step">1</span>Automatisk kontroll</h3>
+        <p class="hint">Feil og advarsler står først.<span class="skjerm"> Punkter som er OK, vises på én linje og kan åpnes.</span></p>
+        <div id="ksAuto"></div>
+
+        <h3><span class="step">2</span>Kontrollregning med håndformler</h3>
+        <p class="hint" id="ksHandHint"></p>
+        <div id="ksHand"></div>
+
+        <h3><span class="step">3</span>Oppleggskrefter til søyle og fundament</h3>
+        <div id="ksReak"></div>
+
+        <h3><span class="step">4</span>Manuell sjekkliste <span class="count" id="sjekkTeller"></span></h3>
+        <p class="hint">Kryss av det som er kontrollert. Punkter som ikke er aktuelle, kommenteres under «Merknader og avvik». Programmet krever ikke at alle punkter er krysset av; antallet står i signeringen og på utskriften.</p>
+        <div id="ksSjekk"></div>
+
+        <h3><span class="step">5</span>Signering</h3>
+        <form id="ksForm" class="ks-form" autocomplete="off">
+          <div class="field">
+            <label for="ksProsjekt">Prosjekt / oppdragsnr.</label>
+            <input type="text" id="ksProsjekt" data-ks="prosjekt" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="ksDel">Konstruksjonsdel</label>
+            <input type="text" id="ksDel" data-ks="del" maxlength="120" placeholder="f.eks. Drager D1, terrasse sør">
+          </div>
+          <div class="field">
+            <label for="ksUtfort">Utført av <small>påkrevd</small></label>
+            <input type="text" id="ksUtfort" data-ks="utfort" maxlength="120">
+          </div>
+          <div class="field">
+            <label for="ksUtfortDato">Dato utført <small>påkrevd</small></label>
+            <input type="date" id="ksUtfortDato" data-ks="utfortDato">
+          </div>
+          <div class="field">
+            <label for="ksKontrollert">Kontrollert av <small id="kontrollKrav"></small></label>
+            <input type="text" id="ksKontrollert" data-ks="kontrollert" maxlength="120" aria-describedby="kontrollHelp">
+          </div>
+          <div class="field">
+            <label for="ksKontrollertDato">Dato kontrollert</label>
+            <input type="date" id="ksKontrollertDato" data-ks="kontrollertDato">
+          </div>
+          <p class="help span2" id="kontrollHelp">Kontrollen skal gjøres av en annen person enn den som har utført beregningen.</p>
+          <div class="field span2">
+            <label for="ksRutine">Referanse til foretakets KS-rutine</label>
+            <input type="text" id="ksRutine" data-ks="rutine" maxlength="200">
+          </div>
+          <div class="field span2">
+            <label for="ksMerknad">Merknader og avvik</label>
+            <textarea id="ksMerknad" data-ks="merknad" rows="4" maxlength="4000"></textarea>
+          </div>
+        </form>
+
+        <div id="signStatus"></div>
+        <ul class="hinder" id="signHinder"></ul>
+        <div class="actions">
+          <button type="button" class="btn primary" id="sign">Signer</button>
+          <button type="button" class="btn" id="unsign">Fjern signering</button>
+          <button type="button" class="btn" id="print2">Skriv ut beregningsark</button>
+          <button type="button" class="link" id="ksReset">Nullstill sjekkliste og felt</button>
+        </div>
+        <p class="hint local-note"><strong>Alt lagres bare lokalt i denne nettleseren.</strong> Ingenting sendes noe sted. Signeringen er et navn og en dato, ikke en elektronisk signatur, og lagringen i nettleseren er ikke et arkiv. Skriv ut beregningsarket til PDF og legg det i prosjektmappen.</p>
+
+        <!-- Vises bare på utskrift -->
+        <div class="sign-lines">
+          <div><span>Utført av (signatur og dato)</span></div>
+          <div><span>Kontrollert av (signatur og dato)</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p><strong>Hjelpemiddel, ikke ferdig prosjektering.</strong> Søyler, fundamenter, innfesting mot vegg, forbindelser og bjelkelaget er ikke kontrollert. Resultatene skal kontrolleres av ansvarlig prosjekterende.</p>
+  </footer>
 
   <script type="module" src="js/app.js"></script>
 </body>

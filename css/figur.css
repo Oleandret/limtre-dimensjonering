@@ -1,0 +1,376 @@
+/* Figurer: 3D-skisse, tverrsnitt, statisk system og diagrammer (SVG fra js/draw.js),
+   verktøytips for avlesning og figurtekster.
+
+   Fargeregler:
+   - Drageren som dimensjoneres (.hl) er det eneste mettede elementet: blått omriss (--accent),
+     mettet trefarge og limfuger. Hus, bjelkelag, søyler, rekkverk og skalafigur er dempet staffasje.
+   - Blått (--accent) = drageren og kurvene som beskriver den. Oransje (--load) = last.
+   - Grønt/rødt (--good/--crit) brukes bare i statusikonet, alltid sammen med tegn og tekst.
+   - Tall og etiketter har tekstfarge, aldri seriefarge.
+
+   Fra css/style.css brukes bare de generelle variablene --surface, --ink, --ink-2, --line,
+   --accent, --load, --good og --crit (med reserveverdier). Alt annet er egne figurvariabler. */
+
+/* ---------- Figurvariabler: lys modus ---------- */
+:root {
+  /* Hus og terreng – dempet grått */
+  --fig-ground: #eef0ea;
+  --fig-wall: #e9e9e4;
+  --fig-wall-side: #d9d9d2;
+  --fig-wall-cut: #f6f6f2;
+  --fig-wall-edge: #bdbdb4;
+  --fig-found: #cfcfc9;
+  --fig-found-side: #bcbcb5;
+  --fig-glass: #cfdfe8;
+  --fig-frame: #fbfbf8;
+  --fig-shadow: rgba(20, 24, 16, 0.09);
+  --fig-deck: #efe6d2;
+  --fig-deck-edge: #cdbb97;
+  --fig-roof: rgba(168, 190, 202, 0.5);
+  --fig-person: rgba(25, 25, 25, 0.42);
+  --fig-scroll-shade: rgba(0, 0, 0, 0.22); /* kantskygge når en figur kan rulles sideveis */
+  /* Øvrig treverk (bjelkelag, sperrer, søyler) – dempet */
+  --fig-wood-top: #f4ecda;
+  --fig-wood-front: #e8dcc0;
+  --fig-wood-side: #d9c9a6;
+  --fig-wood-edge: #a48a5c;
+  --fig-imp-top: #e9edd8;
+  --fig-imp-front: #d8dfbf;
+  --fig-imp-side: #c5cda6;
+  --fig-imp-edge: #88946a;
+  /* Drageren som dimensjoneres – mettet */
+  --fig-hl-top: #f6d38a;
+  --fig-hl-front: #edb95c;
+  --fig-hl-side: #d69c3f;
+  --fig-hl-edge: #6e4f17;
+  --fig-hl-imp-top: #d6e09a;
+  --fig-hl-imp-front: #bccb6e;
+  --fig-hl-imp-side: #a0b150;
+  --fig-hl-imp-edge: #4c5b22;
+}
+
+/* ---------- Figurvariabler: mørk modus (egne, dempede trefarger) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fig-ground: #1f211d;
+    --fig-wall: #2b2b29;
+    --fig-wall-side: #232321;
+    --fig-wall-cut: #343431;
+    --fig-wall-edge: #55554f;
+    --fig-found: #3a3a37;
+    --fig-found-side: #30302d;
+    --fig-glass: #2b3a44;
+    --fig-frame: #464642;
+    --fig-shadow: rgba(0, 0, 0, 0.35);
+    --fig-deck: #6f6450;
+    --fig-deck-edge: #4f4636;
+    --fig-roof: rgba(130, 160, 176, 0.34);
+    --fig-person: rgba(239, 239, 239, 0.45);
+    --fig-scroll-shade: rgba(255, 255, 255, 0.2);
+    --fig-wood-top: #857a64;
+    --fig-wood-front: #6f6450;
+    --fig-wood-side: #5b5140;
+    --fig-wood-edge: #2e281d;
+    --fig-imp-top: #7b8266;
+    --fig-imp-front: #666d53;
+    --fig-imp-side: #535943;
+    --fig-imp-edge: #2a2e20;
+    --fig-hl-top: #e9c57a;
+    --fig-hl-front: #d9a64d;
+    --fig-hl-side: #b98531;
+    --fig-hl-edge: #2f2108;
+    --fig-hl-imp-top: #c5d088;
+    --fig-hl-imp-front: #a8b85e;
+    --fig-hl-imp-side: #8a9a44;
+    --fig-hl-imp-edge: #232b0c;
+  }
+}
+
+/* Generelle farger hentes der de brukes, slik at de følger temaet uansett hvor det er satt. */
+.fig,
+.fig-legend,
+.sw,
+.tip,
+figure.figure {
+  --fig-ink: var(--ink, #191919);
+  --fig-ink-2: var(--ink-2, #666666);
+  --fig-surface: var(--surface, #ffffff);
+  --fig-line: var(--line, rgba(11, 11, 11, 0.12));
+  --fig-accent: var(--accent, #257de0);
+  --fig-load: var(--load, #f47230);
+  --fig-good: var(--good, #0aac23);
+  --fig-crit: var(--crit, #dc3c3d);
+}
+
+/* ---------- Ramme ---------- */
+figure.figure {
+  position: relative; /* anker for .tip */
+  margin: 0;
+  min-width: 0;
+}
+figure.figure > figcaption {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fig-line);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fig-ink-2);
+}
+figure.figure > figcaption p { margin: 0 0 6px; }
+figure.figure > figcaption p:last-child { margin-bottom: 0; }
+figure.figure > figcaption strong { color: var(--fig-ink); font-weight: 600; }
+figure.figure > figcaption sub { font-size: 0.78em; line-height: 0; }
+
+.fig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--fig-ink);
+}
+.fig-legend li { display: flex; align-items: flex-start; gap: 7px; }
+.fig-legend .sw { flex: none; margin-top: 2px; }
+.sw { width: 26px; height: 14px; overflow: visible; }
+figcaption p > .sw { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+
+/* Skisse og diagram kommer i to utgaver fra js/draw.js, og bare én vises:
+   .fig-wide   – viewBox 720 bred, med minstebredde 600 px så teksten ikke blir for liten.
+   .fig-narrow – viewBox 320 bred for mobil: samme innhold stablet i høyden, med tekst i lesbar
+                 størrelse og uten sideveis rulling.
+   Den smale vises når beholderen er smalere enn den brede utgavens minstebredde. */
+.fig {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  /* Reserve: hvis en figur likevel er bredere enn beholderen, viser en skygge i høyre kant at den
+     kan rulles. Skyggen dekkes av de to første lagene når det ikke er mer å rulle til. */
+  background:
+    linear-gradient(to right, var(--fig-surface) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--fig-surface) 30%, transparent) right / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--fig-scroll-shade), transparent) right / 10px 100% no-repeat scroll;
+}
+.fig > svg,
+.fig > svg.fig-svg { display: block; width: 100%; height: auto; }
+.fig > svg.fig-sketch,
+.fig > svg.fig-system { min-width: 600px; max-width: 900px; margin-inline: auto; } /* over 900 px blir teksten unødig stor */
+.fig > svg.fig-section { max-width: 300px; margin-inline: auto; }
+.fig > svg.fig-narrow { display: none; min-width: 0; max-width: 400px; } /* samme største tekststørrelse som den brede */
+
+/* Bytte av utgave. Uten støtte for beholderspørringer styrer vindusbredden: figurbeholderen er
+   600 px bred når vinduet er ca. 680 px (marger og kortpolstring i css/style.css). */
+@media (max-width: 679.98px) {
+  .fig > svg.fig-wide { display: none; }
+  .fig > svg.fig-narrow { display: block; }
+}
+/* Med støtte styrer bredden på selve beholderen, uavhengig av sideoppsettet rundt. */
+@supports (container-type: inline-size) {
+  .fig { container-type: inline-size; }
+  .fig > svg.fig-wide { display: block; }
+  .fig > svg.fig-narrow { display: none; }
+  @container (max-width: 599.98px) {
+    .fig > svg.fig-wide { display: none; }
+    .fig > svg.fig-narrow { display: block; }
+  }
+}
+.fig > svg.fig-system { cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.fig:focus { outline: none; }
+.fig:focus-visible { outline: 2px solid var(--fig-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- Tekst og målsetting ---------- */
+:is(.fig, .sw) text { font-family: inherit; fill: var(--fig-ink); font-variant-numeric: tabular-nums; }
+.fig .t2,
+.fig .tick-lbl { fill: var(--fig-ink-2); }
+/* Etiketter som ligger over flater eller linjer får en kant i flatefargen */
+.fig .halo-text { paint-order: stroke fill; stroke: var(--fig-surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.fig .dim { stroke: var(--fig-ink-2); stroke-width: 1; fill: none; }
+.fig .dim.ext { stroke-width: 0.7; opacity: 0.75; }
+.fig .dim.tick { stroke: var(--fig-ink); stroke-width: 1.4; stroke-linecap: round; }
+.fig .leader { stroke: var(--fig-ink-2); stroke-width: 0.8; fill: none; }
+.fig .leader-dot { fill: var(--fig-ink); }
+/* Nummerert henvisning i smal skisse: tallet i tegningen viser til teksten under */
+.fig .ref { fill: var(--fig-ink); stroke: var(--fig-surface); stroke-width: 1.5; }
+.fig .ref-num { fill: var(--fig-surface); }
+
+/* ---------- Staffasje: hus, terreng, rekkverk, skalafigur ---------- */
+.fig .ground { fill: var(--fig-ground); stroke: var(--fig-wall-edge); stroke-width: 0.5; stroke-opacity: 0.5; }
+.fig .shadow { fill: var(--fig-shadow); stroke: none; }
+.fig .patio { fill: var(--fig-wall-cut); stroke: var(--fig-wall-edge); stroke-width: 0.6; }
+.fig .patio-line { stroke: var(--fig-wall-edge); stroke-width: 0.4; opacity: 0.6; fill: none; }
+.fig .wall { fill: var(--fig-wall); stroke: var(--fig-wall-edge); stroke-width: 1; stroke-linejoin: round; }
+.fig .wall.side { fill: var(--fig-wall-side); }
+.fig .wall.cut { fill: var(--fig-wall-cut); }
+.fig .found { fill: var(--fig-found); stroke: var(--fig-wall-edge); stroke-width: 0.8; stroke-linejoin: round; }
+.fig .found.side { fill: var(--fig-found-side); }
+.fig .clad { stroke: var(--fig-wall-edge); stroke-width: 0.5; opacity: 0.45; fill: none; }
+.fig .frame { fill: var(--fig-frame); stroke: var(--fig-wall-edge); stroke-width: 1; stroke-linejoin: round; }
+.fig .glass { fill: var(--fig-glass); stroke: var(--fig-wall-edge); stroke-width: 0.6; }
+.fig .mullion { stroke: var(--fig-wall-edge); stroke-width: 1.2; fill: none; }
+.fig .person { fill: var(--fig-person); }
+.fig .deck { fill: var(--fig-deck); stroke: var(--fig-deck-edge); stroke-width: 0.8; stroke-linejoin: round; }
+.fig .deck-edge { fill: var(--fig-deck-edge); stroke: var(--fig-wood-edge); stroke-width: 0.6; }
+.fig .deck-line { stroke: var(--fig-deck-edge); stroke-width: 0.6; fill: none; }
+.fig .roof { fill: var(--fig-roof); stroke: var(--fig-wall-edge); stroke-width: 0.8; stroke-linejoin: round; }
+.fig .roof-line { stroke: var(--fig-wall-edge); stroke-width: 0.4; opacity: 0.55; fill: none; }
+.fig .rail-glass { fill: var(--fig-glass); fill-opacity: 0.3; stroke: var(--fig-ink-2); stroke-width: 0.5; stroke-opacity: 0.5; }
+.fig .rail-post { stroke: var(--fig-ink-2); stroke-width: 1.6; stroke-linecap: round; fill: none; stroke-opacity: 0.8; }
+.fig .rail-top { stroke: var(--fig-ink-2); stroke-width: 1.4; stroke-linecap: round; fill: none; stroke-opacity: 0.8; }
+
+/* ---------- Treverk ---------- */
+:is(.fig, .sw) .w-top { fill: var(--fig-wood-top); stroke: var(--fig-wood-edge); stroke-width: 0.7; stroke-linejoin: round; }
+:is(.fig, .sw) .w-front { fill: var(--fig-wood-front); stroke: var(--fig-wood-edge); stroke-width: 0.7; stroke-linejoin: round; }
+:is(.fig, .sw) .w-side { fill: var(--fig-wood-side); stroke: var(--fig-wood-edge); stroke-width: 0.7; stroke-linejoin: round; }
+:is(.fig, .sw) .imp .w-top { fill: var(--fig-imp-top); stroke: var(--fig-imp-edge); }
+:is(.fig, .sw) .imp .w-front { fill: var(--fig-imp-front); stroke: var(--fig-imp-edge); }
+:is(.fig, .sw) .imp .w-side { fill: var(--fig-imp-side); stroke: var(--fig-imp-edge); }
+.fig .conc .w-top { fill: var(--fig-wall-cut); stroke: var(--fig-wall-edge); }
+.fig .conc .w-front { fill: var(--fig-found); stroke: var(--fig-wall-edge); }
+.fig .conc .w-side { fill: var(--fig-found-side); stroke: var(--fig-wall-edge); }
+
+/* Drageren som dimensjoneres – lik i skisse, tverrsnitt og statisk system */
+:is(.fig, .sw) .hl {
+  --w-top: var(--fig-hl-top);
+  --w-front: var(--fig-hl-front);
+  --w-side: var(--fig-hl-side);
+  --w-edge: var(--fig-hl-edge);
+}
+:is(.fig, .sw) .imp.hl {
+  --w-top: var(--fig-hl-imp-top);
+  --w-front: var(--fig-hl-imp-front);
+  --w-side: var(--fig-hl-imp-side);
+  --w-edge: var(--fig-hl-imp-edge);
+}
+.fig .hl .w-top { fill: var(--w-top); stroke: var(--w-edge); stroke-width: 1.2; }
+.fig .hl .w-front { fill: var(--w-front); stroke: var(--w-edge); stroke-width: 1.2; }
+.fig .hl .w-side { fill: var(--w-side); stroke: var(--w-edge); stroke-width: 1.2; }
+:is(.fig, .sw) .hl .halo { fill: none; stroke: var(--fig-accent); stroke-width: 6; stroke-opacity: 0.5; stroke-linejoin: round; }
+:is(.fig, .sw) .hl .ghost { fill: none; stroke: var(--fig-accent); stroke-width: 1.3; stroke-dasharray: 5 3.5; stroke-linejoin: round; }
+:is(.fig, .sw) .hl .beam { fill: var(--w-front); stroke: none; }
+:is(.fig, .sw) .hl .beam-edge { fill: none; stroke: var(--w-edge); stroke-width: 1.3; }
+.fig .hl .lam { stroke: var(--w-edge); stroke-width: 0.6; opacity: 0.55; fill: none; }
+.fig .hl .lam-alt { fill: var(--w-side); opacity: 0.35; stroke: none; }
+.fig .hl .ring { fill: none; stroke: var(--w-edge); stroke-width: 0.6; opacity: 0.28; }
+/* Gjennomlyst drager (terrassetak): halvt gjennomsiktige flater oppå sperrer og takplater */
+.fig .hl.xray .w-top,
+.fig .hl.xray .w-front,
+.fig .hl.xray .w-side { fill-opacity: 0.55; stroke: none; }
+.fig .hl.xray .lam { opacity: 0.3; }
+.fig > svg.fig-section .halo,
+.fig > svg.fig-system .halo { stroke-width: 5; }
+.fig > svg.fig-sketch.fig-narrow .hl .halo { stroke-width: 4.5; } /* mindre målestokk, smalere omriss */
+.sw .hl .halo { stroke-width: 4; }
+.sw .hl .beam-edge { stroke-width: 1; }
+.sw .hl .ghost { stroke-width: 1.2; stroke-dasharray: 3.5 2.5; }
+
+/* ---------- Last ---------- */
+:is(.fig, .sw) .load { stroke: var(--fig-load); stroke-width: 1.4; fill: none; }
+:is(.fig, .sw) .load-fill { fill: var(--fig-load); stroke: none; }
+.fig .load-band { fill: var(--fig-load); fill-opacity: 0.14; stroke: none; }
+:is(.fig, .sw) .trib { fill: var(--fig-load); fill-opacity: 0.14; stroke: var(--fig-load); stroke-width: 1.1; stroke-dasharray: 5 3; stroke-linejoin: round; }
+:is(.fig, .sw) .trib-hatch { stroke: var(--fig-load); stroke-width: 0.7; stroke-opacity: 0.5; fill: none; }
+
+/* ---------- Statisk system og diagrammer ---------- */
+.fig .sup { fill: var(--fig-surface); stroke: var(--fig-ink); stroke-width: 1.4; stroke-linejoin: round; }
+.fig .axis { stroke: var(--fig-ink-2); stroke-opacity: 0.6; stroke-width: 1; fill: none; }
+.fig .gridline { stroke: var(--fig-ink); stroke-opacity: 0.11; stroke-width: 0.6; fill: none; }
+:is(.fig, .sw) .curve { stroke: var(--fig-accent); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+:is(.fig, .sw) .area { fill: var(--fig-accent); fill-opacity: 0.13; stroke: none; }
+.fig .dot { fill: var(--fig-accent); stroke: var(--fig-surface); stroke-width: 2; }
+.fig .cross { stroke: var(--fig-ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+:is(.fig, .sw) .limit { stroke: var(--fig-ink-2); stroke-width: 1.2; stroke-dasharray: 6 4; fill: none; }
+.fig .st.ok circle { fill: var(--fig-good); }
+.fig .st.bad circle { fill: var(--fig-crit); }
+.fig .st .st-ico { fill: none; stroke: #ffffff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fig .hov { pointer-events: none; }
+
+/* ---------- Verktøytips for avlesning ---------- */
+.tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  min-width: 132px;
+  padding: 7px 10px;
+  border: 1px solid var(--fig-line);
+  border-radius: 8px;
+  background: var(--fig-surface);
+  color: var(--fig-ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tip[hidden] { display: none; }
+.tip div { display: flex; justify-content: space-between; gap: 14px; }
+.tip span { color: var(--fig-ink-2); }
+.tip b { font-weight: 650; }
+.tip sub { font-size: 0.75em; line-height: 0; }
+
+/* ---------- Utskrift: lesbart på hvitt papir, uavhengig av tema og bakgrunnsfarger ---------- */
+@media print {
+  :root {
+    --fig-ground: #f1f2ee;
+    --fig-wall: #ecece7;
+    --fig-wall-side: #dcdcd5;
+    --fig-wall-cut: #f8f8f5;
+    --fig-wall-edge: #9a9a92;
+    --fig-found: #d2d2cc;
+    --fig-found-side: #bfbfb8;
+    --fig-glass: #d3e1e9;
+    --fig-frame: #ffffff;
+    --fig-shadow: rgba(0, 0, 0, 0.08);
+    --fig-deck: #efe6d2;
+    --fig-deck-edge: #b9a67f;
+    --fig-roof: rgba(168, 190, 202, 0.5);
+    --fig-person: rgba(25, 25, 25, 0.45);
+    --fig-wood-top: #f4ecda;
+    --fig-wood-front: #e8dcc0;
+    --fig-wood-side: #d9c9a6;
+    --fig-wood-edge: #8a7248;
+    --fig-imp-top: #e9edd8;
+    --fig-imp-front: #d8dfbf;
+    --fig-imp-side: #c5cda6;
+    --fig-imp-edge: #6f7b53;
+    --fig-hl-top: #f6d38a;
+    --fig-hl-front: #edb95c;
+    --fig-hl-side: #d69c3f;
+    --fig-hl-edge: #5a3f10;
+    --fig-hl-imp-top: #d6e09a;
+    --fig-hl-imp-front: #bccb6e;
+    --fig-hl-imp-side: #a0b150;
+    --fig-hl-imp-edge: #3e4b1a;
+  }
+  .fig,
+  .fig-legend,
+  .sw,
+  .tip,
+  figure.figure {
+    --fig-ink: #111111;
+    --fig-ink-2: #4a4a4a;
+    --fig-surface: #ffffff;
+    --fig-line: #b5b5b5;
+    --fig-accent: #1f6fcc;
+    --fig-load: #cf4d12;
+    --fig-good: #0a8a1f;
+    --fig-crit: #c62f30;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  figure.figure { break-inside: avoid; page-break-inside: avoid; }
+  figure.figure > figcaption { color: #333333; }
+  .fig { overflow: visible; background: none; }
+  .fig:focus-visible { outline: none; }
+  /* Utskrift bruker alltid den brede utgaven, uansett skjermbredde */
+  .fig > svg.fig-wide { display: block !important; }
+  .fig > svg.fig-narrow { display: none !important; }
+  .fig > svg.fig-sketch,
+  .fig > svg.fig-system { min-width: 0; max-width: 170mm; margin-inline: auto; }
+  .fig > svg.fig-section { max-width: 70mm; }
+  .fig .gridline { stroke-opacity: 0.22; }
+  .fig .hov,
+  .tip,
+  .fig-help { display: none !important; }
+}

@@ -1,6 +1,15 @@
-// Grunnlagsdata: Moelven-tabeller, limtreklasser og faktorer fra NS-EN 1995-1-1.
+// Grunnlagsdata: Moelven-tabeller, limtreklasser og faktorer.
+//
+// OM KILDENE: Selve standardene (NS-EN 1990, NS-EN 1991, NS-EN 1995-1-1 og NS-EN 14080 med
+// nasjonale tillegg) er IKKE lest. Standardverdiene under er kontrollert mot sekundærkilder som
+// gjengir standarden, først og fremst «Limtreboka – Beregningseksempler» (Norske
+// Limtreprodusenters Forening, 2018). Kilde, punkt og status for hver verdi står i js/kilder.js.
 
-// Karakteristiske verdier etter NS-EN 14080:2013 (N/mm² og kg/m³).
+export const VERSION = '0.2.0';
+
+// Karakteristiske verdier (N/mm²) for limtre etter NS-EN 14080:2013, slik de er gjengitt i
+// Limtreboka – Beregningseksempler 2018, tabell 6 (GL28c, GL30c, GL30h) og i en produsentbrosjyre
+// (GL32c – bare én entydig sekundærkilde). Standarden selv er ikke lest.
 export const GLULAM = {
   GL28c: { fmk: 28, fvk: 3.5, fc90k: 2.5, E0mean: 12500, E005: 10400 },
   GL30c: { fmk: 30, fvk: 3.5, fc90k: 2.5, E0mean: 13000, E005: 10800 },
@@ -8,17 +17,31 @@ export const GLULAM = {
   GL32c: { fmk: 32, fvk: 3.5, fc90k: 2.5, E0mean: 13500, E005: 11200 },
 };
 
-// NS-EN 1995-1-1 tabell 3.1 (limtre).
+// Merknader til fasthetsklassene (Moelvens FDV-dokumentasjon og Limtreboka – Beregningseksempler 2018).
+export const GRADE_NOTES = {
+  GL28c: 'Tilsvarer splittet GL30c ifølge Limtreboka.',
+  GL30c: 'Moelvens standardklasse for både gran og trykkimpregnert limtre (FDV).',
+  GL30h: 'Homogent limtre må spesialbestilles ifølge Limtreboka.',
+  GL32c: 'Står ikke blant klassene som produseres i Norge ifølge Limtreboka. Bekreft leveranse.',
+};
+
+// Skjærmodul G_mean (N/mm²). IKKE kontrollert mot noen kilde.
+// Brukes bare i anslaget på skjærdeformasjon: i KS-kontrollen (js/ks.js) og når autoSelect i
+// js/calc.js velger «beregnet minimum» (der anslaget bare kan gi et større tverrsnitt). Verdien
+// inngår ikke i kapasitets- eller nedbøyningskontrollen. I kilderegisteret er den merket kunAnslag.
+export const G_MEAN = 650;
+
+// kmod for limtre: NS-EN 1995-1-1 tabell 3.1, kontrollert mot Limtreboka – Beregningseksempler 2018 tabell 8.
 export const KMOD = {
   1: { permanent: 0.6, medium: 0.8, short: 0.9 },
   2: { permanent: 0.6, medium: 0.8, short: 0.9 },
   3: { permanent: 0.5, medium: 0.65, short: 0.7 },
 };
 
-// NS-EN 1995-1-1 tabell 3.2 (limtre).
+// kdef for limtre: NS-EN 1995-1-1 tabell 3.2, kontrollert mot Limtreboka – Beregningseksempler 2018 tabell 9.
 export const KDEF = { 1: 0.6, 2: 0.8, 3: 2.0 };
 
-// NS-EN 1990 tabell NA.A1.1.
+// ψ0/ψ1/ψ2: NS-EN 1990 tabell NA.A1.1, kontrollert mot Limtreboka – Beregningseksempler 2018 tabell 2.
 export const PSI = {
   nyttelast: { 0: 0.7, 1: 0.5, 2: 0.3 }, // kategori A
   sno: { 0: 0.7, 1: 0.5, 2: 0.2 },
@@ -30,18 +53,26 @@ export const DURATION_LABEL = {
   short: 'Korttidslast',
 };
 
-export const GAMMA_M = 1.15; // limtre, NS-EN 1995-1-1 NA tabell NA.2.3
-export const DENSITY = 5.0; // kN/m³, egenvekt limtre (konservativ)
+// γM for limtre: NS-EN 1995-1-1 tabell NA.2.3, kontrollert mot Limtreboka – Beregningseksempler 2018 tabell 1.
+export const GAMMA_M = 1.15;
 
-// Lagerførte serier. Høyde = antall lameller × lamelltykkelse.
+// Egenvekt limtre, kN/m³. Programmets valg på sikker side: Moelven oppgir 470 kg/m³ (gran)
+// og 500 kg/m³ (trykkimpregnert), Limtreboka regner 430 kg/m³ for GL30c.
+export const DENSITY = 5.0;
+
+// Standarddimensjoner. Høyde = antall lameller × lamelltykkelse.
+// Bredder og lamelltykkelser er lest i Moelvens FDV-dokumentasjon, EPD og «Dimensjoner limtre
+// pr. 1. april 2024». Seriene er IKKE det samme som lagerført: høydene i ikkeIPrisliste står ikke i
+// prislisten 1.4.2024, men brukes i Moelvens terrassebrosjyre (2021) – bekreft leveranse.
 export const PRODUCTS = {
   impregnert: {
-    label: 'Trykkimpregnert furu',
+    label: 'Trykkimpregnert furu', // treslaget furu står i Moelvens FDV, ikke i terrassebrosjyren
     short: 'Trykkimpregnert',
     lamell: 100 / 3,
     widths: [90, 115, 140],
     nMin: 4,
     nMax: 20,
+    ikkeIPrisliste: [166, 666],
   },
   gran: {
     label: 'Ubehandlet gran',
@@ -50,6 +81,7 @@ export const PRODUCTS = {
     widths: [90, 115, 140],
     nMin: 4,
     nMax: 15,
+    ikkeIPrisliste: [675],
   },
 };
 
@@ -60,8 +92,9 @@ export function sectionHeights(productKey) {
   return out;
 }
 
-// Moelven Limtre AS, «Dimensjoneringstabeller – Limtre til terrasser» (november 2021).
-// Rader: B L kolonne1 kolonne2.
+// Moelven Limtre AS, «Dimensjoneringstabeller – Limtre til terrasser» (november 2021 ifølge filnavn og
+// PDF-metadata; ingen dato er trykt i brosjyren). Alle 60 rader er sammenlignet med brosjyren.
+// Rader: B L kolonne1 kolonne2. Stjerne = verdien er tolket, se MOELVEN.flagNote.
 const TERRASSE_RAW = `
 2 3 90x233 90x133
 2 4 90x300 90x133
@@ -144,6 +177,8 @@ export const MOELVEN = {
   Ls: [3, 4, 5, 6, 7, 8],
   terrasse: parseTable(TERRASSE_RAW),
   tak: parseTable(TAK_RAW),
-  // 115x233 for B=5, L=6, 3 opplegg er trykt som «115x223» i brosjyren.
-  flagNote: 'Trykt som 115x223 i brosjyren – tolket som 115x233.',
+  // B=5, L=6, 3 opplegg er trykt som «115x223» i brosjyren. 223 er ikke et helt antall lameller.
+  // 115x233 er programmets tolkning og er ikke bekreftet av Moelven (115x266 kan ikke utelukkes).
+  flagNote: 'Brosjyren har trykt 115x223 for B = 5 m, L = 6 m og 3 opplegg. 223 mm finnes ikke i lamellserien, og programmet har tolket verdien som 115x233. Tolkningen er ikke bekreftet av Moelven.',
+  flagPrinted: '115x223',
 };

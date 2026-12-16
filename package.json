@@ -1,7 +1,7 @@
 {
   "name": "limtre-dimensjonering",
-  "version": "0.1.0",
-  "description": "Dimensjonering av limtre for terrasser og balkonger",
+  "version": "0.2.0",
+  "description": "Dimensjonering av limtredrager til terrasser, balkonger og terrassetak",
   "type": "module",
   "private": true,
   "scripts": {
