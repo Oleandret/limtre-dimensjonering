@@ -1,0 +1,11 @@
+{
+  "name": "limtre-dimensjonering",
+  "version": "0.2.0",
+  "description": "Dimensjonering av limtredrager til terrasser, balkonger og terrassetak",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test test/"
+  }
+}
